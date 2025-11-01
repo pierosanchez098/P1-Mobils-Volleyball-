@@ -1,0 +1,27 @@
+<resources>
+        <string name="fitxa_titol">Ficha de Jugadora</string>
+        <string name="nom_label">Nombre:</string>
+        <string name="nom_value">Liubov Sokolova</string>
+        <string name="nom_boskovic_value">Tijana Bošković</string>
+        <string name="nom_kim_value">Kim Yeon-koung</string>
+        <string name="nacionalitat_label">Nacionalidad:</string>
+        <string name="nacionalitat_value">Rusia</string>
+        <string name="nacionalitat_boskovic_value">Serbia</string>
+        <string name="nacionalitat_kim_value">Corea del Sur</string>
+        <string name="naix_label">Nacimiento:</string>
+        <string name="naix_value">19 de diciembre de 1977</string>
+        <string name="naix_boskovic_value">8 de marzo de 1996</string>
+        <string name="naix_kim_value">26 de febrero de 1988</string>
+        <string name="debut_label">Debut:</string>
+        <string name="debut_value">1992</string>
+        <string name="debut_boskovic_value">2011</string>
+        <string name="debut_kim_value">2005</string>
+        <string name="team_label">Equipo Actual:</string>
+        <string name="team_value">Dynamo Krasnodar</string>
+        <string name="team_boskovic_value">VakıfBank SK</string>
+        <string name="team_kim_value">Eczacıbaşı Dynavit</string>
+        <string name="teams_history">Historial de Equipos</string>
+        <string name="back_button">Volver</string>
+        <string name="jugadoras">Jugadoras</string>
+        <string name="app_name">Volleyball</string>
+</resources>

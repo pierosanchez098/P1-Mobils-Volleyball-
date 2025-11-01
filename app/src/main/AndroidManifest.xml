@@ -18,10 +18,18 @@
             android:theme="@style/Theme.Volleyball">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".LiubovActivity"
+            android:exported="true" />
+        <activity
+            android:name=".BoskovicActivity"
+            android:exported="true" />
+        <activity
+            android:name=".KimActivity"
+            android:exported="true" />
     </application>
 
 </manifest>
