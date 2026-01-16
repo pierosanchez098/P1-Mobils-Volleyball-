@@ -25,112 +25,171 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.volleyball.ui.theme.VolleyballTheme
 import kotlin.reflect.KClass
+import coil.compose.AsyncImage
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import org.json.JSONArray
+import kotlin.concurrent.thread
+
+private const val BASE_URL="http://192.168.1.24"
 
 class MainActivity : ComponentActivity() {
+
+    private val jugadorsState=mutableStateListOf<Jugador>()
+    private var isLoading by mutableStateOf(true)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        jugadorsState.clear()
+        jugadorsState.addAll(LlistaJugadores.placeholders())
+
+// 2) Carreguem la llista real de la BD
+        carregarJugadorsDesDeServidor()
         setContent {
-            VolleyballTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    JugadoresScreen(
-                        jugadores = LlistaJugadores.all(),
+            VolleyballTheme { // ← probablemente es un typo y debería ser F1Theme o tu tema
+                Scaffold(
+                    modifier = Modifier.fillMaxSize()
+                ) { inner ->
+                    Column(
                         modifier = Modifier
-                            .padding(paddingValues = innerPadding)
+                            .padding(paddingValues = inner)
                             .fillMaxSize()
                             .padding(all = 16.dp)
-                    )
+                    ) {
+                        // Título
+                        Text(
+                            text = stringResource(R.string.jugadoras),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(modifier = Modifier.height(height = 12.dp))
+
+                        // Lista
+                        JugadorsList(
+                            jugadors = jugadorsState,
+                            isLoading = isLoading
+                        )
                 }
             }
         }
     }
 }
 
-data class Jugadora(
+
+
+data class Jugador(
+    val id: Int,
     val fullName: String,
-    val faceRes: Int,
-    val activityClass: KClass<out ComponentActivity>
+    val imageUrl: String,
 )
 
 object LlistaJugadores {
-    fun all(): List<Jugadora> {
-        return listOf(
-            Jugadora("Liubov Sokolova", R.drawable.soko, LiubovActivity::class),
-            Jugadora("Tijana Bošković", R.drawable.tijana, BoskovicActivity::class),
-            Jugadora("Kim Yeon-koung", R.drawable.kim, KimActivity::class)
-        )
-    }
+    // listaPilots mentre no tenim dades del servidor
+    // Placeholders
+    fun placeholders(): List<Jugador> = listOf(
+        Jugador(-1,"Loading...",""),
+        Jugador(-1,"Loading...",""),
+        Jugador(-1,"Loading...","")
+    )
 }
 
-@Composable
-fun JugadoraListItem(jugadora: Jugadora) {
-    val context = LocalContext.current
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable {
-                context.startActivity(
-                    Intent(context, jugadora.activityClass.java)
-                )
-            },
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Row(
+    @Composable
+    private fun JugadorListItem(jugador: Jugador, isLoading: Boolean) {
+        val context = LocalContext.current
+        val clickableEnabled = !isLoading && jugador.id >= 0
+
+        Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(all = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .clickable(enabled = clickableEnabled) {
+                    // Què passa al clicar?
+                    val intent = Intent(context, JugadorActivity::class.java)
+                    intent.putExtra("jugador_id", jugador.id)
+                    context.startActivity(intent)
+                },
         ) {
-            Image(
-                painter = painterResource(id = jugadora.faceRes),
-                contentDescription = jugadora.fullName,
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
-            Spacer(modifier = Modifier.width(width = 12.dp))
-            Text(
-                text = jugadora.fullName,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-    }
-}
-
-@Composable
-fun JugadoresScreen(
-    jugadores: List<Jugadora>,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = stringResource(id = R.string.jugadoras),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(height = 12.dp))
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(space = 8.dp)
-        ) {
-            items(items = jugadores) { p ->
-                JugadoraListItem(jugadora = p)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(all = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AsyncImage(
+                    model = jugador.imageUrl,
+                    contentDescription = jugador.fullName,
+                    modifier = Modifier.size(size = 56.dp).clip(CircleShape),
+                    contentScale = ContentScale.Crop,
+                    placeholder = painterResource(id = R.drawable.placeholder),
+                    error = painterResource(id = R.drawable.placeholder),
+                    fallback = painterResource(id = R.drawable.placeholder)
+                )
+                Spacer(Modifier.width(width = 12.dp))
+                Text(
+                    text = jugador.fullName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }
-}
 
-@Preview(showBackground = true, name = "Jugadoras list")
-@Composable
-fun JugadoresScreenPreview() {
-    VolleyballTheme {
-        JugadoresScreen(
-            jugadores = LlistaJugadores.all(),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(all = 16.dp)
-        )
+    private fun carregarJugadorsDesDeServidor(){
+        isLoading = true
+        thread{
+            try{
+                val gestor = GestorSQLExternModern()
+                val arr: JSONArray? = gestor.connectar(urlString = "$BASE_URL/get_jugadors.php")
+                runOnUiThread{
+                    if(arr == null){
+                        jugadorsState.clear()
+                        jugadorsState.add(Jugador(id = -1, fullName = "Sense connexió", imageUrl = ""))
+                        isLoading = false
+                        return@runOnUiThread
+                    }
+
+                    jugadorsState.clear()
+                    for(i in 0 until arr.length()){
+                        val obj = arr.getJSONObject(i)
+
+                        // Format del JSON que retorna el PHP:
+                        // {"id":"3","nom":"Fernando Alonso","ruta_foto":"/img/pilots/fernando_alonso.jpg", ...}
+                        val id = obj.optString("id", "-1").toIntOrNull() ?: -1
+                        val nom = obj.optString("nom") // ja ve complet
+                        val cognoms = obj.optString("cognoms") // pot no existir
+
+                        val fullName = (listOf(nom, cognoms).
+                        filter { it.isNotBlank() }.
+                        joinToString(separator = " ").
+                        ifBlank { "-" })
+
+                        val rutaRel = obj.optString("ruta_foto") // p.ex. "/img/pilots/kimi.jpg"
+                        val url = if(rutaRel.startsWith(prefix = "/")) "$BASE_URL$rutaRel" else rutaRel
+
+                        if(id >= 0){
+                            jugadorsState.add(Jugador(id, fullName, imageUrl = url))
+                        }
+                    }
+
+                    if(jugadorsState.isEmpty()){
+                        jugadorsState.add(Jugador(id = -1, fullName = "No hi ha dades", imageUrl = ""))
+                    }
+
+                    isLoading = false
+                }
+            } catch(e: Exception){ // Faltaria gestionar error de connexió a la BD
+            }
+        }
     }
-}
+
+    @Composable
+    private fun JugadorsList(jugadors: List<Jugador>, isLoading: Boolean) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(jugadors) { p -> JugadorListItem(p, isLoading) }
+        }
+    }
+
+    }

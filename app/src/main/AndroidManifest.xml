@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="true"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -22,14 +24,8 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".LiubovActivity"
-            android:exported="true" />
-        <activity
-            android:name=".BoskovicActivity"
-            android:exported="true" />
-        <activity
-            android:name=".KimActivity"
-            android:exported="true" />
+            android:name=".JugadorActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
